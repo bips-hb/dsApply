@@ -1,7 +1,3 @@
-#   Install Package:           'Ctrl + Shift + B'
-#   Check Package:             'Ctrl + Shift + E'
-#   Test Package:              'Ctrl + Shift + T'
-
 #' @title tapplyDS_any
 #' @description
 #' Generic grouped aggregate on the server using whitelisted aggregate functions.
@@ -39,17 +35,6 @@ tapplyAggregateMethodDS <- function(X.name, INDEX.names.transmit, FUN.name.trans
   nfilter.tab <- thr$nfilter.tab
   privacyControlLevel <- thr$datashield.privacyControlLevel
 
-  # #################
-  # # remove this in production code
-  # # "length" instead of "lengthDS" - the latter does not operate on a vector object but on a string
-  # options(applyDS.allowed.functions = c(
-  #   "base::length", "dsBase::corDS", "dsBase::covDS",  "dsBase::rowColCalcDS", "dsBase::meanDS", "dsBase::meanSdGpDS",
-  #   "dsBase::varDS", "dsBase::histogramDS1", "dsBase::histogramDS2", "dsBase::quantileMeanDS", "dsBase::numNaDS",
-  #   "dsBase::table1DDS", "dsBase::boxPlotGG_data_Treatment_numericDS", "dsBase::boxPlotGGDS", "dsBase::isValidDS","dsBase::classDS"))
-  # ###################
-
-  # allowed_whitelist <- DSI::datashield.methods(conns, type = "aggregate")
-  # ^^ not possible on server
   allowed_whitelist <- getOption("applyDS.allowed.functions")
   if (is.null(allowed_whitelist)) {
     allowed_whitelist <- getOption("default.applyDS.allowed.functions")
@@ -112,14 +97,14 @@ tapplyAggregateMethodDS <- function(X.name, INDEX.names.transmit, FUN.name.trans
     if (num.factors == 1) {
       INDEX.use <- list(INDEX.complete[, 1])
       names(INDEX.use) <- INDEX.factors
-    } else { # that should be tested?
+    } else {
       INDEX.use <- lapply(seq_len(ncol(INDEX.complete)), function(i) INDEX.complete[, i])
       names(INDEX.use) <- colnames(INDEX.complete)
     }
 
     # ---- disclosure trap on group sizes ----
-    # probably this can be dropped, if all allowed functions have this check... does tapplyDS do this this way?
-    # or should we just drop those groups?
+    # could be dropped, if all allowed functions have this check...
+    # alternative: why not just drop those groups? (which would be in the spirit of dsHistogram)
     N.count <- tapply(X.complete, INDEX.use, base::length)
     # min() works on arrays; ignore zero-sized groups (tapply doesn't create them anyway)
     minN <- suppressWarnings(min(N.count, na.rm = TRUE))
@@ -177,7 +162,7 @@ tapplyAggregateMethodDS <- function(X.name, INDEX.names.transmit, FUN.name.trans
       ### treat FUN.pars as direct arg list for the single FUN
       ### (already checked it's a list)
       # transform FUN.pars into the nested list of style list of fun name = list of arguments.
-      FUN.pars <- setNames(list(FUN.pars),FUN.name[1])
+      FUN.pars <- stats::setNames(list(FUN.pars),FUN.name[1])
     }
   }
 
@@ -190,25 +175,10 @@ tapplyAggregateMethodDS <- function(X.name, INDEX.names.transmit, FUN.name.trans
     #  stop("FUN.name must be a single character vector (length >=1)", call. = FALSE)
     #}
     # This does *not* bypass DataSHIELD controls: the client can only invoke
-    # server-side aggregate functions that are whitelisted anyway.
-    ## maybe one could send the connection back to the server. if the object cannot be tempered with, and if still functional, the whitelisted functions could be determined then by the server..... but it is messed up
-
-    #EXPERIMENT IDEA--- debug again the aggregate until you get to the point where name allowance is checked... can this be skipped???
-    #FUN <- tryCatch(match.fun(FUN.name), error = function(e) NULL)
-    #if (is.null(FUN)) {
-    #  stop(paste0("ERROR: FUN.name='", FUN.name, "' is not a resolvable function on the server"), call. = FALSE)
-    #}
-    # if (!fn %in% allowed_whitelist) {
-    #   stop(
-    #     paste0("Aggregate function '", fn,
-    #            "' not permitted under current DataSHIELD disclosure settings"),
-    #     call. = FALSE
-    #   )
-    # }
+    # server-side aggregate functions that are whitelisted anyway. (in the correponding options in OPAL)
 
     # although this matches short name (histogramDS1) and long name (dsBase::histogramDS1)
     # short name must (?) be given in fn - or at least function pars must match the writing?
-    # - but this might not be possible due to DataSHIELD parser
     idx <- grep(paste0("^(?:[^:]+::)?", fn, "$"), allowed_whitelist)
     if (length(idx) != 1L) {
       stop(paste0("Aggregate function '", fn, "' is not permitted or is ambiguous"), call. = FALSE)
@@ -219,23 +189,16 @@ tapplyAggregateMethodDS <- function(X.name, INDEX.names.transmit, FUN.name.trans
     FUN <- tryCatch(
       getExportedValue(parts[1], parts[2]),
       error = function(e) NULL)
-    #FUN <- tryCatch(match.fun(qualified_fn), error = function(e) NULL)
     if (is.null(FUN)) {
       stop(paste0("Allowed function '", qualified_fn, "' could not be resolved on the server"), call. = FALSE)
     }
 
-    ###############
     # ---- pick arguments for this function ----
     fn_args <- list()
-    #if (multi_fun) {  # instead of two branches here we could just transform above into a consistent multi_fun format!!^^^^^^^^^^
       if (!is.null(FUN.pars[[fn]])) fn_args <- FUN.pars[[fn]]
       if (!is.list(fn_args)) {
         stop(paste0("FUN.pars[['", fn, "']] must be a list of arguments."), call. = FALSE)
       }
-    #} else {
-    #  fn_args <- FUN.pars
-    #}
-    #################
 
     # Wrap FUN to catch errors
     if (wrapErrors) {
