@@ -1,0 +1,5 @@
+AggregateMethods:
+    tapplyAggregateMethodDS=dsApply::tapplyAggregateMethodDS,
+    dummy=dsApply::dummy
+Options:
+    default.applyDS.allowed.functions="meanDS varDS quantileMeanDS histogramDS1 histogramDS2 numNaDS length isValidDS"

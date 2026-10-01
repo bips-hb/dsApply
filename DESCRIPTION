@@ -1,0 +1,17 @@
+Package: dsApply
+Type: Package
+Title: Groupwise apply for summary functions in DataSHIELD (server-side package)
+Version: 0.1.0
+Authors@R: c(
+    person(
+      "Andreas", "Mändle",
+      email = "maendle@leibniz-bips.de",
+      role = c("aut", "cre")
+    )
+  )
+Description: Provides server-side functionality for applying functions to
+    DataSHIELD objects and aggregating grouped results. Supports configurable 
+    pooling while respecting DataSHIELD disclosure controls.
+License: GPL-3
+Encoding: UTF-8
+LazyData: true
