@@ -3,3 +3,5 @@
 ^\.positai$
 ^\.claude$
 ^dev$
+^\.releaserc\.json$
+^NEWS\.md$
