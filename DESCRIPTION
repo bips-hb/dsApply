@@ -1,7 +1,7 @@
 Package: dsApply
 Type: Package
 Title: Groupwise apply for summary functions in DataSHIELD (server-side package)
-Version: 0.1.0
+Version: 1.0.0
 Authors@R: c(
     person(
       "Andreas", "Mändle",
