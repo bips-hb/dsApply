@@ -1,16 +1,68 @@
-#' @title tapplyDS_any
+#' @title tapplyAggregateMethodDS
 #' @description
 #' Generic grouped aggregate on the server using whitelisted aggregate functions.
-#' This function applies one or more aggregate functions to a vector `X`
-#' grouped by one or more factor variables, analogous to base::tapply,
-#' but executed entirely server-side.
-#' @param X.name character, name of vector to summarise (e.g. "D$BMI")
-#' @param INDEX.names.transmit character, comma-separated factor names (e.g. "D$SEX,D$CENTER")
-#' @param FUN.name character, one or more aggregate function names
-#' @param ... additional arguments passed to the aggregate functions.
-#' @return
-#' A named list with one element per aggregate function.
-#' Each element contains the grouped aggregate result as returned by `tapply`.
+#' This function applies one or more aggregate functions to a vector \code{X}
+#' grouped by one or more factor variables, analogous to \code{base::tapply},
+#' but executed entirely server-side within the DataSHIELD framework.
+#' If \code{INDEX.names.transmit} is \code{NULL} or empty, the functions are
+#' applied to the whole vector without grouping.
+#'
+#' Disclosure control: execution is refused when any group contains fewer
+#' observations than \code{nfilter.tab}.
+#'
+#' @param X.name character scalar. Name of the vector to summarise, given as a
+#'   string that is evaluated server-side (e.g. \code{"D$BMI"}).
+#' @param INDEX.names.transmit character scalar. Comma-separated names of the
+#'   factor variables used for grouping, evaluated server-side
+#'   (e.g. \code{"D$SEX,D$CENTER"}). Pass \code{NULL} or an empty string to
+#'   apply the aggregate functions to the whole vector without grouping.
+#' @param FUN.name.transmit character scalar. Comma-separated names of the
+#'   aggregate functions to apply (e.g. \code{"meanDS,varDS"}). Each name must
+#'   match exactly one entry in the server whitelist
+#'   (\code{applyDS.allowed.functions} or \code{default.applyDS.allowed.functions});
+#'   both short names (\code{meanDS}) and fully qualified names
+#'   (\code{dsBase::meanDS}) are accepted.
+#' @param FUN.pars.transmit arguments forwarded to the aggregate functions.
+#'   Two formats are accepted:
+#'   \itemize{
+#'     \item \strong{List} (server-internal calls): a named list whose names
+#'       match \code{FUN.name.transmit}.  For a single function an unnamed flat
+#'       list of arguments is also accepted.
+#'     \item \strong{Base64-encoded JSON string} (DataSHIELD client calls): the
+#'       string is decoded to JSON and then to an R list.  Padding characters
+#'       (\code{=}) are restored automatically before decoding.
+#'   }
+#'   For \emph{multiple} functions the top-level list must be named, with one
+#'   element per function name, each element itself a (possibly empty) list of
+#'   arguments: \code{list(meanDS = list(), varDS = list(na.rm = TRUE))}.
+#'   Defaults to \code{list()} (no extra arguments).
+#' @param simplify logical. Passed to \code{base::tapply}. If \code{FALSE}
+#'   (default), the result of each function is always returned as a list or
+#'   array without further simplification.
+#' @param array2DF logical. If \code{TRUE}, converts the \code{tapply} result
+#'   to a \code{data.frame} via \code{array2DF()} (grouped) or
+#'   \code{as.data.frame()} (ungrouped). Default \code{FALSE}.
+#' @param wrapErrors logical. If \code{TRUE} (default), each aggregate function
+#'   call is wrapped in \code{tryCatch}. On error, instead of stopping, the
+#'   branch returns a list with elements \code{ValidityMessage},
+#'   \code{ok = FALSE}, \code{error} (the message), and \code{class} (the
+#'   condition class). If \code{FALSE}, errors propagate normally.
+#'
+#' @return A named list with one element per requested aggregate function.
+#'   The element name is the function name with its first letter uppercased
+#'   (e.g. \code{"meanDS"} → \code{"MeanDS"}).
+#'   \itemize{
+#'     \item \strong{Grouped} (\code{INDEX.names.transmit} given): an array
+#'       (or \code{data.frame} if \code{array2DF = TRUE}) with dimension names
+#'       prefixed by the factor name (e.g. \code{"D$SEX.male"}).
+#'     \item \strong{Ungrouped} (\code{INDEX.names.transmit = NULL}): an array
+#'       (or \code{data.frame} if \code{array2DF = TRUE}) containing the
+#'       scalar result.
+#'     \item \strong{Error branch} (only when \code{wrapErrors = TRUE}): a list
+#'       with \code{$ValidityMessage}, \code{$ok = FALSE}, \code{$error}, and
+#'       \code{$class} instead of a numeric result.
+#'   }
+#'
 #' @examples
 #' \dontrun{
 #' # server-side example (illustrative)
@@ -19,9 +71,9 @@
 #' D$COUNTRY <- factor(rep(c("DE", "FR"), times = 100))
 #'
 #' tapplyAggregateMethodDS(
-#'   X.name = "D$BMI",
+#'   X.name              = "D$BMI",
 #'   INDEX.names.transmit = "D$SEX,D$COUNTRY",
-#'   FUN.name = c("meanDS", "varDS")
+#'   FUN.name.transmit   = "meanDS,varDS" # not:  c("meanDS", "varDS") ?
 #' )
 #' }
 #' @export

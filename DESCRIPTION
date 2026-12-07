@@ -15,3 +15,8 @@ Description: Provides server-side functionality for applying functions to
 License: GPL-3
 Encoding: UTF-8
 LazyData: true
+Config/roxygen2/version: 8.1.0
+Imports: 
+    base64enc,
+    dsBase,
+    jsonlite
