@@ -90,8 +90,8 @@ tapplyAggregateMethodDS <- function(X.name, INDEX.names.transmit, FUN.name.trans
   allowed_whitelist <- getOption("applyDS.allowed.functions")
   if (is.null(allowed_whitelist)) {
     allowed_whitelist <- getOption("default.applyDS.allowed.functions")
-    allowed_whitelist <-strsplit(allowed_whitelist, "\\s+")[[1]]
   }
+  allowed_whitelist <-strsplit(allowed_whitelist, "\\s+")[[1]]
 
   # ---- resolve X ----
   if (!is.character(X.name)) {
