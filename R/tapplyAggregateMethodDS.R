@@ -232,8 +232,11 @@ tapplyAggregateMethodDS <- function(X.name, INDEX.names.transmit, FUN.name.trans
     # although this matches short name (histogramDS1) and long name (dsBase::histogramDS1)
     # short name must (?) be given in fn - or at least function pars must match the writing?
     idx <- grep(paste0("^(?:[^:]+::)?", fn, "$"), allowed_whitelist)
-    if (length(idx) != 1L) {
-      stop(paste0("Aggregate function '", fn, "' is not permitted or is ambiguous"), call. = FALSE)
+    if (length(idx) < 1L) {
+      stop(paste0("Aggregate function '", fn, "' is not permitted"), call. = FALSE)
+    }
+    if (length(idx) > 1L) {
+      stop(paste0("Aggregate function '", fn, "' is ambiguous"), call. = FALSE)
     }
     qualified_fn <- allowed_whitelist[idx]
 

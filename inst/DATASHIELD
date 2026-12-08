@@ -1,4 +1,4 @@
 AggregateMethods:
     tapplyAggregateMethodDS=dsApply::tapplyAggregateMethodDS
 Options:
-    default.applyDS.allowed.functions="dsBase::meanDS dsBase::varDS dsBase::quantileMeanDS dsBase::histogramDS1 dsBase::histogramDS2 dsBase::numNaDS base::length dsBase::isValidDS"
+    default.applyDS.allowed.functions="dsBase::meanDS dsBase::varDS dsBase::quantileMeanDS dsBase::histogramDS1 dsBase::histogramDS2 dsBase::numNaDS base::length dsBase::classDS dsBase::isValidDS"
