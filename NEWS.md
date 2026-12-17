@@ -1,3 +1,10 @@
+# [1.1.0](https://github.com/bips-hb/dsApply/compare/v1.0.0...v1.1.0) (2026-12-17)
+
+
+### Features
+
+* support configurable complete-case selection in tapplyAggregateMethodDS ([1b09864](https://github.com/bips-hb/dsApply/commit/1b098646d67850b7fb2307d9c63a891311187e68))
+
 # 1.0.0 (2026-12-04)
 
 
