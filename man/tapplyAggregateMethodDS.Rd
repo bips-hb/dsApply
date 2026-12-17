@@ -11,7 +11,8 @@ tapplyAggregateMethodDS(
   FUN.pars.transmit = list(),
   simplify = FALSE,
   array2DF = FALSE,
-  wrapErrors = TRUE
+  wrapErrors = TRUE,
+  complete.cases = TRUE
 )
 }
 \arguments{

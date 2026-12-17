@@ -77,7 +77,7 @@
 #' )
 #' }
 #' @export
-tapplyAggregateMethodDS <- function(X.name, INDEX.names.transmit, FUN.name.transmit, FUN.pars.transmit = list(), simplify=FALSE, array2DF=FALSE, wrapErrors=TRUE) {
+tapplyAggregateMethodDS <- function(X.name, INDEX.names.transmit, FUN.name.transmit, FUN.pars.transmit = list(), simplify=FALSE, array2DF=FALSE, wrapErrors=TRUE, complete.cases = FALSE) {
 
   # Check Privacy Control Level.
   dsBase::checkPermissivePrivacyControlLevel(c('permissive', 'banana', 'carrot'))
@@ -137,40 +137,115 @@ tapplyAggregateMethodDS <- function(X.name, INDEX.names.transmit, FUN.name.trans
     # actionable INDEX list
     INDEX <- eval(parse(text = paste0("list(", INDEX.names.transmit, ")")), envir = parent.frame()) #or: paste(INDEX.factors, collapse = ",") instad of INDEX.names.transmit
 
-    # ---- complete cases on X + INDEX only ----
-    df <- as.data.frame(cbind(X, do.call(cbind, INDEX)))
-    colnames(df) <- c(X.name, INDEX.factors)
-    df.complete <- df[stats::complete.cases(df), , drop = FALSE] # WHY?
+    if (complete.cases) {
+      # # ---- complete cases on X + INDEX only ----
+      # df <- as.data.frame(cbind(X, do.call(cbind, INDEX)))
+      # colnames(df) <- c(X.name, INDEX.factors)
+      # df.complete <- df[stats::complete.cases(df), , drop = FALSE] # WHY?
+      #
+      # X.complete <- df.complete[, X.name]
+      # INDEX.complete <- df.complete[, INDEX.factors, drop = FALSE]
+      #
+      # # ensure INDEX is a list of vectors (as tapply expects)
+      # if (num.factors == 1) {
+      #   INDEX.use <- list(INDEX.complete[, 1])
+      #   names(INDEX.use) <- INDEX.factors
+      # } else {
+      #   INDEX.use <- lapply(seq_len(ncol(INDEX.complete)), function(i) INDEX.complete[, i])
+      #   names(INDEX.use) <- colnames(INDEX.complete)
+      # }
 
-    X.complete <- df.complete[, X.name]
-    INDEX.complete <- df.complete[, INDEX.factors, drop = FALSE]
 
-    # ensure INDEX is a list of vectors (as tapply expects)
-    if (num.factors == 1) {
-      INDEX.use <- list(INDEX.complete[, 1])
+      # Remove missing values in X and all INDEX factors
+      keep <- do.call(stats::complete.cases, c(list(X), INDEX))
+
+      X.complete <- X[keep]
+
+      # Subset each indexing factor
+      INDEX.use <- lapply(INDEX, function(x) x[keep])
       names(INDEX.use) <- INDEX.factors
+
     } else {
-      INDEX.use <- lapply(seq_len(ncol(INDEX.complete)), function(i) INDEX.complete[, i])
-      names(INDEX.use) <- colnames(INDEX.complete)
+      # Remove missing values in INDEX factors only
+      keep <- do.call(stats::complete.cases, INDEX)
+
+      X.complete <- X[keep]
+
+      # Subset each indexing factor
+      INDEX.use <- lapply(INDEX, function(x) x[keep])
+      names(INDEX.use) <- INDEX.factors
     }
 
     # ---- disclosure trap on group sizes ----
     # could be dropped, if all allowed functions have this check...
-    # alternative: why not just drop those groups? (which would be in the spirit of dsHistogram)
-    N.count <- tapply(X.complete, INDEX.use, base::length)
-    # min() works on arrays; ignore zero-sized groups (tapply doesn't create them anyway)
-    minN <- suppressWarnings(min(N.count, na.rm = TRUE))
+    # # alternative: why not just drop those groups? (which would be in the spirit of dsHistogram)
+    # # N.count <- tapply(X.complete, INDEX.use, base::length) # With complete.cases = FALSE, this would also count missing observations towards the disclosure threshold
+    # N.count <- tapply(X.complete,INDEX.use,function(x) sum(!is.na(x)))
+    # # min() works on arrays; ignore zero-sized groups (tapply doesn't create them anyway)
+    # minN <- suppressWarnings(min(N.count, na.rm = TRUE))
+    #
+    # if (is.finite(minN) && minN < nfilter.tab && minN > 0) {
+    #   stop(
+    #     "Output cannot be returned to the client: at least one group defined by INDEX has < nfilter.tab non-missing observations.",
+    #     call. = FALSE
+    #   )
+    # }
+    # ---- disclosure trap on total group sizes ----
+    N.total <- tapply(X.complete, INDEX.use, base::length)
 
-    if (is.finite(minN) && minN < nfilter.tab && minN > 0) {
+    if (any(N.total > 0 & N.total < nfilter.tab, na.rm = TRUE)) {
       stop(
         "Output cannot be returned to the client: at least one group defined by INDEX has < nfilter.tab members.",
         call. = FALSE
       )
     }
+
+    # ---- disclosure trap on non-missing observations ----
+    if (!complete.cases) {
+      N.valid <- tapply(
+        X.complete, INDEX.use,
+        function(x) sum(!is.na(x))
+      )
+
+      if (any(N.valid > 0 & N.valid < nfilter.tab, na.rm = TRUE)) {
+        stop(
+          "Output cannot be returned to the client: at least one group defined by INDEX has < nfilter.tab non-missing observations.",
+          call. = FALSE
+        )
+      }
+    }
+
   } else {
     # No grouping: apply FUN to whole vector
-    X.complete <- X[stats::complete.cases(X)]
+    if (complete.cases) {
+      X.complete <- X[stats::complete.cases(X)]
+    } else {
+      X.complete <- X
+    }
     INDEX.use <- NULL
+
+    # ---- disclosure trap on total sample size ----
+    N.total <- length(X.complete)
+
+    if (N.total > 0 && N.total < nfilter.tab) {
+      stop(
+        "Output cannot be returned to the client: sample size < nfilter.tab.",
+        call. = FALSE
+      )
+    }
+
+    # ---- disclosure trap on non-missing observations ----
+    if (!complete.cases) {
+      N.valid <- sum(!is.na(X.complete))
+
+      if (N.valid > 0 && N.valid < nfilter.tab) {
+        stop(
+          "Output cannot be returned to the client: number of non-missing observations < nfilter.tab.",
+          call. = FALSE
+        )
+      }
+    }
+
   }
 
 
